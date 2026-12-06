@@ -1,5 +1,4 @@
 __pycache__/
 *.pyc
-skills.json
 .agent-skill-sync-state.json
-custom-skills/
+skills.json

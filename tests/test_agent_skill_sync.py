@@ -116,7 +116,8 @@ class TestCheckDanSync(unittest.TestCase):
             )
             self.assertEqual(state["sources"]["contoh/repo"]["commit"], "a" * 40)
             ass.save_state(config["state_file"], state)
-            self.assertEqual(ass.load_state(config["state_file"])["sources"]["contoh/repo"]["commit"], "a" * 40)
+            tersimpan = ass.load_state(config["state_file"])
+            self.assertEqual(tersimpan["targets"]["default"]["sources"]["contoh/repo"]["commit"], "a" * 40)
 
     def test_sync_file_kosong_ditolak(self):
         with tempfile.TemporaryDirectory() as tmp:

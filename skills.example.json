@@ -1,1 +1,53 @@
-{"sources":[{"branch":"main","repo":"obra/superpowers","skills":["brainstorming","diagnosing-superpowers","dispatching-parallel-agents","executing-plans","finishing-a-development-branch","receiving-code-review","requesting-code-review","subagent-driven-development","systematic-debugging","test-driven-development","using-git-worktrees","using-superpowers","verification-before-completion","writing-plans","writing-skills"],"skills_path":"skills"},{"branch":"main","repo":"miqdadbadjuber/anti-slop","skills":["antislop","antislop-code","antislop-copywriting","antislop-human","antislop-layoutmobile","antislop-pixel","antislop-ui"],"skills_path":"skills"}],"state_file":".agent-skill-sync-state.json","target_dir":"custom-skills"}
+{
+  "sources": [
+    {
+      "branch": "main",
+      "repo": "obra/superpowers",
+      "skills": [
+        "brainstorming",
+        "diagnosing-superpowers",
+        "dispatching-parallel-agents",
+        "executing-plans",
+        "finishing-a-development-branch",
+        "receiving-code-review",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "systematic-debugging",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans",
+        "writing-skills"
+      ],
+      "skills_path": "skills",
+      "include_references": true
+    },
+    {
+      "branch": "main",
+      "repo": "miqdadbadjuber/anti-slop",
+      "skills": [
+        "antislop",
+        "antislop-code",
+        "antislop-copywriting",
+        "antislop-human",
+        "antislop-layoutmobile",
+        "antislop-pixel",
+        "antislop-ui"
+      ],
+      "skills_path": "skills",
+      "include_references": true
+    }
+  ],
+  "state_file": ".agent-skill-sync-state.json",
+  "targets": [
+    {
+      "name": "agen-a",
+      "path": "agen-a/custom-skills"
+    },
+    {
+      "name": "agen-b",
+      "path": "agen-b/custom-skills"
+    }
+  ]
+}

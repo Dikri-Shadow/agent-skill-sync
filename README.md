@@ -1,17 +1,18 @@
 # agent-skill-sync
 
-Tool kecil buat sinkron file `SKILL.md` agen AI dari repo GitHub ke folder
-`custom-skills/` lokal, biar skill yang dipakai agen selalu ikut versi
-terbaru repo sumbernya.
+Sinkron skill agen AI dari repo GitHub ke banyak folder `custom-skills/`
+sekaligus, biar semua agen selalu memakai versi skill yang sama dan
+terbaru, dan update dari GitHub ketahuan, bukan ditebak.
 
 Lahir dari kebutuhan nyata: banyak agen, skill yang sama harus terpasang
-seragam di semuanya, dan update dari GitHub harus ketahuan, bukan ditebak.
+seragam di semuanya, lengkap dengan folder `references/`-nya.
 
 Python stdlib murni, tanpa dependensi. Butuh Python 3.9 ke atas.
+CI berjalan di Python 3.9 sampai 3.12 pada tiap push dan pull request.
 
 ## Cara pakai
 
-Salin contoh konfigurasi, sesuaikan repo dan skillnya:
+Salin contoh konfigurasi, sesuaikan repo, skill, dan folder tujuannya:
 
 ```bash
 cp skills.example.json skills.json
@@ -23,43 +24,65 @@ Cek ada update atau tidak, tanpa mengubah file apa pun:
 python3 agent_skill_sync.py check --config skills.json
 ```
 
-Kode keluar `0` kalo sudah terbaru, `1` kalo ada update, `2` kalo error.
-Cocok buat cron atau skrip pemantau.
+Lihat versi terpasang lawan commit terbaru tiap repo dan tujuan:
 
-Unduh versi terbaru dan simpan state:
+```bash
+python3 agent_skill_sync.py status --config skills.json
+```
+
+Pratinjau perubahan per file, diff hash, tanpa menulis apa pun:
+
+```bash
+python3 agent_skill_sync.py sync --config skills.json --dry-run
+```
+
+Unduh versi terbaru ke semua folder tujuan dan simpan state:
 
 ```bash
 python3 agent_skill_sync.py sync --config skills.json
 ```
 
-Keluaran JSON buat diolah skrip lain:
+Keluaran JSON buat diolah skrip lain, tersedia di semua perintah:
 
 ```bash
-python3 agent_skill_sync.py check --config skills.json --json
+python3 agent_skill_sync.py status --config skills.json --json
 ```
+
+Kode keluar `check` dan `status`: `0` sudah terbaru, `1` ada update,
+`2` error. Cocok buat cron atau skrip pemantau.
 
 ## Konfigurasi
 
 ```json
 {
-  "target_dir": "custom-skills",
+  "targets": [
+    { "name": "agen-a", "path": "agen-a/custom-skills" },
+    { "name": "agen-b", "path": "agen-b/custom-skills" }
+  ],
   "state_file": ".agent-skill-sync-state.json",
   "sources": [
     {
       "repo": "obra/superpowers",
       "branch": "main",
       "skills_path": "skills",
+      "include_references": true,
       "skills": ["brainstorming", "systematic-debugging"]
     }
   ]
 }
 ```
 
-- `target_dir`: folder tujuan, tiap skill masuk ke `target_dir/<nama>/SKILL.md`.
-- `state_file`: catatan commit, hash sha256, dan ukuran tiap skill hasil sinkron terakhir.
+- `targets`: daftar folder tujuan, tiap tujuan dapat laporan dan state
+  sendiri. Format lama `target_dir` tunggal masih diterima, dan
+  `--target` di CLI boleh diulang.
+- `state_file`: catatan commit, hash sha256, dan ukuran tiap file
+  hasil sinkron terakhir, terpisah per tujuan.
 - `sources[].repo`: format `pemilik/nama`.
 - `sources[].skills_path`: folder skill di dalam repo, bawaan `skills`.
-- Nama skill tidak boleh dobel antar sumber.
+- `sources[].include_references`: kalo `true`, folder `references/`
+  tiap skill ikut tersinkron rekursif.
+- Nama skill tidak boleh dobel antar sumber, nama tujuan tidak boleh
+  dobel.
 
 Contoh lengkap di `skills.example.json` memakai
 [obra/superpowers](https://github.com/obra/superpowers) dan
@@ -68,25 +91,31 @@ Contoh lengkap di `skills.example.json` memakai
 ## Cara kerja
 
 1. Commit terbaru tiap repo dicek lewat API GitHub.
-2. `SKILL.md` tiap skill diunduh dari `raw.githubusercontent.com`.
-3. File kosong ditolak, tidak ditulis.
-4. File ditulis atomik, jadi file lama tidak rusak kalo unduhan gagal.
-5. Hash sha256 dan ukuran dicatat di file state, jadi keseragaman antar
-   mesin bisa dibuktikan, bukan diklaim.
+2. `SKILL.md` dan file `references/` tiap skill diunduh dari
+   `raw.githubusercontent.com`, daftar references diambil dari API.
+3. File kosong dan path berbahaya ditolak, tidak ditulis.
+4. File ditulis atomik, file lama tidak rusak kalo unduhan gagal.
+   File yang hashnya sudah sama tidak ditulis ulang.
+5. Hash sha256 dan ukuran dicatat di state per tujuan, jadi
+   keseragaman antar agen bisa dibuktikan, bukan diklaim.
+6. Mode `check`, `status`, dan `sync --dry-run` tidak menulis apa pun.
 
 ## Batasnya, jujur
 
-- Cuma mengunduh `SKILL.md`. File pendamping seperti folder `references/`
-  di repo sumber tidak ikut.
+- File references yang dihapus di repo sumber belum ikut terhapus di
+  tujuan. Ada di [roadmap](ROADMAP.md).
 - Tidak menjamin runtime agen memuat skillnya. Yang diverifikasi cuma
   file ada di disk, tidak kosong, dan hashnya tercatat.
 - API GitHub tanpa token punya batas rate. Buat pemakaian wajar
-  seminggu sekali itu cukup, buat polling tiap menit tidak.
+  harian itu cukup, buat polling tiap menit tidak.
 - Isi skill adalah instruksi buat agen. Sinkron hanya dari repo yang
   benar-benar dipercaya, dan baca dulu isinya sebelum dipakai.
-- Repo privat tidak didukung, tidak ada token yang disimpan tool ini.
+- Repo privat belum didukung, tidak ada token yang disimpan tool ini.
 
-## Tes
+## Pengembangan
+
+Riwayat versi di [CHANGELOG.md](CHANGELOG.md), arah berikutnya di
+[ROADMAP.md](ROADMAP.md).
 
 ```bash
 python3 -m unittest discover -s tests -v
