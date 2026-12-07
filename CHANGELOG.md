@@ -4,6 +4,20 @@ Semua perubahan penting dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.3.0] - 2026-12-07
+
+### Ditambah
+
+- Mode cepat tanpa file konfigurasi: `--repo pemilik/nama` plus
+  `--skill` yang boleh diulang, jalan di `check`, `status`, dan
+  `sync`. `--branch`, `--skills-path`, dan `--include-references`
+  buat repo sumber yang susunannya beda. Validasi nama dan path sama
+  ketatnya dengan mode konfigurasi.
+- `GITHUB_TOKEN` opsional dari environment buat menaikkan batas rate
+  API GitHub, tidak pernah disimpan tool ini.
+- Bagian "Coba semenit, tanpa konfigurasi" di README dengan keluaran
+  nyata, biar pengguna pertama lihat hasil sebelum menulis konfigurasi.
+
 ## [0.2.0] - 2026-12-07
 
 ### Ditambah

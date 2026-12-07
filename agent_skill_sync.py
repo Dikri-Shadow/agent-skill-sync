@@ -26,7 +26,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 REPO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -141,8 +141,19 @@ def raw_url(repo, branch, skills_path, skill, berkas="SKILL.md"):
     return f"https://raw.githubusercontent.com/{repo}/{branch}/{prefix}{skill}/{berkas}"
 
 
+def _header_auth():
+    """Token GitHub opsional dari environment, tidak pernah disimpan.
+
+    Tanpa token batas API GitHub 60 permintaan/jam per IP, gampang
+    habis di jaringan bersama. Dengan GITHUB_TOKEN batasnya naik jauh.
+    """
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
 def fetch_bytes(url, timeout=30):
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    headers = {"User-Agent": USER_AGENT, **_header_auth()}
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
@@ -400,6 +411,38 @@ def sync_all(config, state, fetcher=fetch_bytes, commit_fetcher=latest_commit, d
     return laporan
 
 
+def quick_config(repo, skills, branch="main", skills_path="skills",
+                 include_references=False):
+    """Konfigurasi satu sumber dari argumen CLI, tanpa file konfigurasi.
+
+    Validasi yang sama ketatnya dengan load_config: format repo,
+    nama skill aman dan tidak dobel, path relatif aman.
+    """
+    if not isinstance(repo, str) or not REPO_NAME.match(repo):
+        raise SyncError(f"--repo harus format 'pemilik/nama': {repo!r}")
+    if not skills:
+        raise SyncError("--repo butuh minimal satu --skill")
+    for skill in skills:
+        _cek_nama_aman(skill, "--skill")
+    if len(set(skills)) != len(skills):
+        raise SyncError("nama skill dobel di --skill")
+    _cek_nama_aman(branch, "--branch")
+    if skills_path:
+        _cek_path_relativ(skills_path, "--skills-path")
+    return {
+        "target_dir": "custom-skills",
+        "targets": [{"name": "default", "path": "custom-skills"}],
+        "state_file": ".agent-skill-sync-state.json",
+        "sources": [{
+            "repo": repo,
+            "branch": branch,
+            "skills_path": skills_path.strip("/"),
+            "skills": list(skills),
+            "include_references": bool(include_references),
+        }],
+    }
+
+
 def main(argv=None, fetcher=fetch_bytes, commit_fetcher=latest_commit):
     parser = argparse.ArgumentParser(
         prog="agent-skill-sync",
@@ -414,6 +457,15 @@ def main(argv=None, fetcher=fetch_bytes, commit_fetcher=latest_commit):
     ):
         p = sub.add_parser(nama, help=bantuan)
         p.add_argument("--config", default="skills.json", help="file konfigurasi JSON")
+        p.add_argument("--repo", default=None,
+                       help="mode cepat tanpa file konfigurasi: repo 'pemilik/nama'")
+        p.add_argument("--skill", action="append", default=None,
+                       help="nama skill buat mode cepat, boleh diulang")
+        p.add_argument("--branch", default="main", help="branch mode cepat")
+        p.add_argument("--skills-path", default="skills",
+                       help="folder skill di repo mode cepat")
+        p.add_argument("--include-references", action="store_true",
+                       help="mode cepat: ikut sinkron folder references/")
         p.add_argument("--target", action="append", default=None,
                        help="folder tujuan, boleh diulang, menimpa targets konfigurasi")
         p.add_argument("--state", default=None, help="file state, menimpa state_file konfigurasi")
@@ -424,7 +476,14 @@ def main(argv=None, fetcher=fetch_bytes, commit_fetcher=latest_commit):
     args = parser.parse_args(argv)
 
     try:
-        config = load_config(args.config)
+        if args.repo:
+            config = quick_config(args.repo, args.skill, branch=args.branch,
+                                  skills_path=args.skills_path,
+                                  include_references=args.include_references)
+        elif args.skill:
+            raise SyncError("--skill hanya buat mode cepat, tambahkan --repo")
+        else:
+            config = load_config(args.config)
         if args.target:
             config["targets"] = [
                 {"name": f"tujuan-{i + 1}", "path": path} for i, path in enumerate(args.target)

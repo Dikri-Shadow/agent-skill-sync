@@ -10,7 +10,40 @@ seragam di semuanya, lengkap dengan folder `references/`-nya.
 Python stdlib murni, tanpa dependensi. Butuh Python 3.9 ke atas.
 CI berjalan di Python 3.9 sampai 3.12 pada tiap push dan pull request.
 
-## Cara pakai
+## Coba semenit, tanpa konfigurasi
+
+Belum perlu file konfigurasi buat lihat hasilnya. Satu perintah ini
+mengecek apakah skill `brainstorming` dari
+[obra/superpowers](https://github.com/obra/superpowers) ada update,
+tanpa mengubah file apa pun:
+
+```bash
+git clone https://github.com/Dikri-Shadow/agent-skill-sync
+cd agent-skill-sync
+python3 agent_skill_sync.py check --repo obra/superpowers --skill brainstorming
+```
+
+Keluaran nyatanya (7 Des 2026, commit akan beda mengikuti repo sumber):
+
+```text
+[default] obra/superpowers@main: ada update (22f0b463e7a5)
+```
+
+Kode keluar `1` artinya ada update, `0` sudah terbaru, `2` error.
+Mau langsung pasang ke folder `custom-skills/` kamu:
+
+```bash
+python3 agent_skill_sync.py sync --repo obra/superpowers \
+  --skill brainstorming --skill writing-plans \
+  --target custom-skills --include-references
+```
+
+`--skill` boleh diulang, `--branch` dan `--skills-path` bisa diganti
+kalo repo sumber beda susunan. Mode cepat ini cocok buat coba-coba
+dan satu repo. Buat banyak repo dan banyak folder tujuan sekaligus,
+pakai file konfigurasi di bawah.
+
+## Cara pakai dengan konfigurasi
 
 Salin contoh konfigurasi, sesuaikan repo, skill, dan folder tujuannya:
 
@@ -106,11 +139,13 @@ Contoh lengkap di `skills.example.json` memakai
   tujuan. Ada di [roadmap](ROADMAP.md).
 - Tidak menjamin runtime agen memuat skillnya. Yang diverifikasi cuma
   file ada di disk, tidak kosong, dan hashnya tercatat.
-- API GitHub tanpa token punya batas rate. Buat pemakaian wajar
-  harian itu cukup, buat polling tiap menit tidak.
+- API GitHub tanpa token punya batas rate 60 permintaan/jam per IP,
+  gampang habis di jaringan bersama. Setel `GITHUB_TOKEN` di
+  environment buat menaikkan batasnya, tokennya tidak pernah disimpan
+  tool ini. Buat polling tiap menit tetap tidak cocok.
 - Isi skill adalah instruksi buat agen. Sinkron hanya dari repo yang
   benar-benar dipercaya, dan baca dulu isinya sebelum dipakai.
-- Repo privat belum didukung, tidak ada token yang disimpan tool ini.
+- Repo privat belum teruji, jangan andalkan dulu.
 
 ## Pengembangan
 

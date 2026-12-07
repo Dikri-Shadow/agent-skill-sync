@@ -11,13 +11,14 @@ kebutuhan nyata, bukan janji tanggal.
 - [x] Banyak folder tujuan, laporan dan state per tujuan (0.2.0)
 - [x] Perintah `status` terpasang lawan terbaru (0.2.0)
 - [x] CI GitHub Actions di banyak versi Python (0.2.0)
+- [x] Mode cepat `--repo` + `--skill` tanpa file konfigurasi (0.3.0)
+- [x] `GITHUB_TOKEN` opsional dari environment buat batas rate (0.3.0)
 
 ## Berikutnya
 
 - [ ] Hapus file references yang sudah tidak ada di repo sumber,
       dengan laporan jelas sebelum menghapus.
-- [ ] Token GitHub opsional dari environment buat menaikkan batas
-      rate API dan mendukung repo privat, tanpa menyimpan token.
+- [ ] Repo privat teruji dengan token environment.
 - [ ] Pin versi: kunci satu sumber ke commit tertentu, bukan selalu
       branch terbaru.
 - [ ] Verifikasi tanda tangan atau checksum rilis sumber kalo repo
