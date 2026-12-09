@@ -8,7 +8,8 @@ Lahir dari kebutuhan nyata: banyak agen, skill yang sama harus terpasang
 seragam di semuanya, lengkap dengan folder `references/`-nya.
 
 Python stdlib murni, tanpa dependensi. Butuh Python 3.9 ke atas.
-CI berjalan di Python 3.9 sampai 3.12 pada tiap push dan pull request.
+Tesnya jalan lokal dengan `python3 -m unittest discover -s tests`;
+CI GitHub Actions belum aktif, file workflow-nya belum terpush.
 
 ## Coba semenit, tanpa konfigurasi
 
@@ -146,6 +147,24 @@ Contoh lengkap di `skills.example.json` memakai
 - Isi skill adalah instruksi buat agen. Sinkron hanya dari repo yang
   benar-benar dipercaya, dan baca dulu isinya sebelum dipakai.
 - Repo privat belum teruji, jangan andalkan dulu.
+
+## Dipakai beneran, bukan demo
+
+Alat ini dipakai pemiliknya sendiri buat mengecek update dua sumber
+skill yang terpasang di workspace agennya. Hasil cek live 9 Des 2026,
+mode `check` tanpa mengubah file:
+
+```text
+$ python3 agent_skill_sync.py check --repo obra/superpowers --skill brainstorming
+[default] obra/superpowers@main: ada update (22f0b463e7a5)
+$ python3 agent_skill_sync.py check --repo miqdadbadjuber/anti-slop --skill antislop
+[default] miqdadbadjuber/anti-slop@main: ada update (aff9f88931fd)
+```
+
+Jujur soal batas buktinya: sampai 9 Des 2026 belum ada pengguna luar
+yang tercatat, bintang dan issue masih nol. Kalo kamu mencobanya,
+issue soal bagian yang membingungkan adalah umpan balik yang paling
+dibutuhkan sekarang.
 
 ## Pengembangan
 
