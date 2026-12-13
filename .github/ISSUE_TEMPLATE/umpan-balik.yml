@@ -1,0 +1,49 @@
+name: Umpan balik pemakaian
+description: Sudah coba agent-skill-sync? Ceritakan hasilnya, termasuk yang membingungkan.
+title: "[umpan balik] "
+labels: ["umpan balik"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Makasih sudah mencoba. Isian singkat saja cukup, yang paling membantu adalah bagian yang membingungkan atau gagal.
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode yang dicoba
+      options:
+        - check (mode cepat, tanpa konfigurasi)
+        - status
+        - sync
+        - file konfigurasi
+    validations:
+      required: true
+  - type: textarea
+    id: perintah
+    attributes:
+      label: Perintah yang dijalankan
+      description: Tempel perintahnya. Hapus token atau data pribadi kalau ada.
+      placeholder: python3 agent_skill_sync.py check --repo obra/superpowers --skill brainstorming
+    validations:
+      required: true
+  - type: textarea
+    id: hasil
+    attributes:
+      label: Hasilnya bagaimana?
+      description: Keluaran yang muncul, atau pesan error lengkapnya.
+    validations:
+      required: true
+  - type: textarea
+    id: bingung
+    attributes:
+      label: Bagian yang paling membingungkan
+      description: Langkah, istilah, atau keluaran yang tidak jelas. Kalau tidak ada, tulis tidak ada.
+    validations:
+      required: false
+  - type: input
+    id: lingkungan
+    attributes:
+      label: Sistem operasi dan versi Python
+      placeholder: "Windows 11, Python 3.12"
+    validations:
+      required: false
