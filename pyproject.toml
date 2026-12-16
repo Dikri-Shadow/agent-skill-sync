@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-skill-sync"
+version = "0.4.0"
+description = "Sinkron skill agen AI dari repo GitHub ke banyak folder tujuan, dengan pin commit, hash, dan state per tujuan."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["ai-agents", "agent-skills", "github", "sync", "cli"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Version Control",
+]
+
+[project.urls]
+Homepage = "https://github.com/Dikri-Shadow/agent-skill-sync"
+Issues = "https://github.com/Dikri-Shadow/agent-skill-sync/issues"
+
+[project.scripts]
+agent-skill-sync = "agent_skill_sync:main"
+
+[tool.setuptools]
+py-modules = ["agent_skill_sync"]

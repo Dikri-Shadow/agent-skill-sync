@@ -1,5 +1,7 @@
 # agent-skill-sync
 
+[Bahasa Indonesia](README.md) · [English](README.en.md)
+
 Sinkron skill agen AI dari repo GitHub ke banyak folder `custom-skills/`
 sekaligus, biar semua agen selalu memakai versi skill yang sama dan
 terbaru, dan update dari GitHub ketahuan, bukan ditebak.
@@ -7,9 +9,23 @@ terbaru, dan update dari GitHub ketahuan, bukan ditebak.
 Lahir dari kebutuhan nyata: banyak agen, skill yang sama harus terpasang
 seragam di semuanya, lengkap dengan folder `references/`-nya.
 
-Python stdlib murni, tanpa dependensi. Butuh Python 3.9 ke atas.
+Python stdlib murni, tanpa dependensi runtime. Butuh Python 3.9 ke atas.
 Tesnya jalan lokal dengan `python3 -m unittest discover -s tests`;
 CI GitHub Actions belum aktif, file workflow-nya belum terpush.
+
+## Pasang
+
+Belum terbit di PyPI. Pasang langsung dari GitHub:
+
+```bash
+pipx install git+https://github.com/Dikri-Shadow/agent-skill-sync
+# atau
+pip install git+https://github.com/Dikri-Shadow/agent-skill-sync
+agent-skill-sync --version
+```
+
+Sesudah terpasang, semua contoh `python3 agent_skill_sync.py ...`
+di bawah bisa diganti `agent-skill-sync ...`.
 
 ## Coba semenit, tanpa konfigurasi
 
@@ -40,7 +56,10 @@ python3 agent_skill_sync.py sync --repo obra/superpowers \
 ```
 
 `--skill` boleh diulang, `--branch` dan `--skills-path` bisa diganti
-kalo repo sumber beda susunan. Mode cepat ini cocok buat coba-coba
+kalo repo sumber beda susunan. Buat hasil yang bisa diulang persis,
+kunci ke satu commit dengan `--pin <sha-commit-penuh-40-karakter>`:
+`check` lalu membandingkan terpasang lawan pin itu, bukan lawan
+commit terbaru branch. Mode cepat ini cocok buat coba-coba
 dan satu repo. Buat banyak repo dan banyak folder tujuan sekaligus,
 pakai file konfigurasi di bawah.
 
@@ -141,6 +160,9 @@ sengaja tidak memasang apa pun tanpa kamu lihat dulu.
   tiap skill ikut tersinkron rekursif.
 - Nama skill tidak boleh dobel antar sumber, nama tujuan tidak boleh
   dobel.
+- `sources[].pin` opsional: SHA commit penuh 40 karakter. Kalo diisi,
+  sumber dikunci ke commit itu dan branch terbaru diabaikan, cocok
+  buat tim yang harus memakai versi skill yang persis sama.
 
 Contoh lengkap di `skills.example.json` memakai
 [obra/superpowers](https://github.com/obra/superpowers) dan
@@ -152,16 +174,17 @@ Contoh lengkap di `skills.example.json` memakai
 2. `SKILL.md` dan file `references/` tiap skill diunduh dari
    `raw.githubusercontent.com`, daftar references diambil dari API.
 3. File kosong dan path berbahaya ditolak, tidak ditulis.
-4. File ditulis atomik, file lama tidak rusak kalo unduhan gagal.
-   File yang hashnya sudah sama tidak ditulis ulang.
+4. Semua file diunduh dulu sebelum ada yang ditulis atau dihapus,
+   jadi unduhan gagal tidak meninggalkan tujuan setengah jadi.
+   File ditulis atomik; yang hashnya sudah sama tidak ditulis ulang.
+   File lama yang tercatat di state tapi sudah hilang di sumber
+   ikut dihapus, file buatanmu yang tidak tercatat tidak disentuh.
 5. Hash sha256 dan ukuran dicatat di state per tujuan, jadi
    keseragaman antar agen bisa dibuktikan, bukan diklaim.
 6. Mode `check`, `status`, dan `sync --dry-run` tidak menulis apa pun.
 
 ## Batasnya, jujur
 
-- File references yang dihapus di repo sumber belum ikut terhapus di
-  tujuan. Ada di [roadmap](ROADMAP.md).
 - Tidak menjamin runtime agen memuat skillnya. Yang diverifikasi cuma
   file ada di disk, tidak kosong, dan hashnya tercatat.
 - API GitHub tanpa token punya batas rate 60 permintaan/jam per IP,

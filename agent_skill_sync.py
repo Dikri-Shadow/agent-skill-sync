@@ -26,10 +26,11 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 REPO_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
+PIN_COMMIT = re.compile(r"^[0-9a-fA-F]{40}$")
 USER_AGENT = f"agent-skill-sync/{__version__}"
 
 
@@ -51,6 +52,23 @@ def _cek_path_relativ(path, label):
         if segmen in ("", ".", "..") or not SAFE_NAME.match(segmen):
             raise SyncError(f"{label} tidak aman: {path!r}")
     return path
+
+
+def _cek_pin(pin, label):
+    """Pin wajib SHA commit penuh, biar hasil sinkron bisa diulang persis."""
+    if pin is None:
+        return None
+    if not isinstance(pin, str) or not PIN_COMMIT.match(pin):
+        raise SyncError(f"{label} harus SHA commit penuh 40 karakter heksadesimal: {pin!r}")
+    return pin.lower()
+
+
+def _ref_sumber(src):
+    return src.get("pin") or src["branch"]
+
+
+def _commit_diinginkan(src, commit_fetcher):
+    return src.get("pin") or commit_fetcher(src["repo"], src["branch"])
 
 
 def _normalisasi_targets(data):
@@ -117,10 +135,12 @@ def load_config(path):
         refs = src.get("include_references", False)
         if not isinstance(refs, bool):
             raise SyncError(f"sources[{i}].include_references harus true/false")
+        pin = _cek_pin(src.get("pin"), f"sources[{i}].pin")
         bersih.append(
             {
                 "repo": repo,
                 "branch": branch,
+                "pin": pin,
                 "skills_path": skills_path.strip("/"),
                 "skills": list(skills),
                 "include_references": refs,
@@ -270,10 +290,11 @@ def _unduh_berkas(url, fetcher):
 
 def _rencana_skill(src, skill, fetcher):
     """Unduh SKILL.md + references satu skill, tanpa menulis apa pun."""
-    berkas = {"SKILL.md": _unduh_berkas(raw_url(src["repo"], src["branch"], src["skills_path"], skill), fetcher)}
+    ref = _ref_sumber(src)
+    berkas = {"SKILL.md": _unduh_berkas(raw_url(src["repo"], ref, src["skills_path"], skill), fetcher)}
     if src.get("include_references"):
-        for relatif in daftar_references(src["repo"], src["branch"], src["skills_path"], skill, fetcher=fetcher):
-            url = raw_url(src["repo"], src["branch"], src["skills_path"], skill, f"references/{relatif}")
+        for relatif in daftar_references(src["repo"], ref, src["skills_path"], skill, fetcher=fetcher):
+            url = raw_url(src["repo"], ref, src["skills_path"], skill, f"references/{relatif}")
             berkas[f"references/{relatif}"] = _unduh_berkas(url, fetcher)
     return berkas
 
@@ -291,13 +312,58 @@ def _tulis_atomik(tujuan, isi):
         raise
 
 
+def _berkas_tercatat(state, nama_tujuan, repo):
+    """File yang pernah ditulis tool ini, dibaca tanpa mengubah state."""
+    if "targets" in state:
+        sources = state.get("targets", {}).get(nama_tujuan, {}).get("sources", {})
+    else:
+        sources = state.get("sources", {})
+    skills = sources.get(repo, {}).get("skills", {}) if isinstance(sources, dict) else {}
+    hasil = {}
+    if not isinstance(skills, dict):
+        return hasil
+    for skill, info in skills.items():
+        if isinstance(info, dict) and isinstance(info.get("files"), dict):
+            hasil[skill] = info["files"]
+    return hasil
+
+
+def _hapus_berkas_tercatat(target, skill, relatif):
+    """Hapus satu file lama yang tercatat di state, tidak pernah keluar target.
+
+    File buatan pengguna yang tidak tercatat di state tidak disentuh.
+    Symlink dihapus sebagai symlink, target link-nya tidak diikuti.
+    """
+    _cek_nama_aman(skill, "nama skill state")
+    _cek_path_relativ(relatif, "path file state")
+    akar_skill = target / skill
+    tujuan = akar_skill / relatif
+    if tujuan.is_symlink():
+        tujuan.unlink()
+    elif tujuan.is_file():
+        akar_nyata = akar_skill.resolve()
+        tujuan_nyata = tujuan.resolve()
+        if akar_nyata not in tujuan_nyata.parents:
+            raise SyncError(f"path file state keluar folder tujuan: {skill}/{relatif}")
+        tujuan.unlink()
+    else:
+        return
+    folder = tujuan.parent
+    while folder != target and folder.exists():
+        try:
+            folder.rmdir()
+        except OSError:
+            break
+        folder = folder.parent
+
+
 def check(config, state, commit_fetcher=latest_commit):
     """Laporkan status update tiap sumber. Tidak menulis file apa pun."""
     hasil = []
     for target in config["targets"]:
         sources_state = _state_tujuan(state, target["name"])
         for src in config["sources"]:
-            sha = commit_fetcher(src["repo"], src["branch"])
+            sha = _commit_diinginkan(src, commit_fetcher)
             tercatat = sources_state.get(src["repo"], {}).get("commit")
             hasil.append(
                 {
@@ -305,6 +371,7 @@ def check(config, state, commit_fetcher=latest_commit):
                     "target_path": target["path"],
                     "repo": src["repo"],
                     "branch": src["branch"],
+                    "pin": src.get("pin"),
                     "commit_terbaru": sha,
                     "commit_tercatat": tercatat,
                     "ada_update": tercatat != sha,
@@ -320,7 +387,7 @@ def status(config, state, commit_fetcher=latest_commit):
     for target in config["targets"]:
         sources_state = _state_tujuan(state, target["name"])
         for src in config["sources"]:
-            sha = commit_fetcher(src["repo"], src["branch"])
+            sha = _commit_diinginkan(src, commit_fetcher)
             tercatat = sources_state.get(src["repo"], {})
             hasil.append(
                 {
@@ -328,6 +395,7 @@ def status(config, state, commit_fetcher=latest_commit):
                     "target_path": target["path"],
                     "repo": src["repo"],
                     "branch": src["branch"],
+                    "pin": src.get("pin"),
                     "commit_terpasang": tercatat.get("commit"),
                     "commit_terbaru": sha,
                     "synced_at": tercatat.get("synced_at"),
@@ -342,24 +410,30 @@ def sync(config, state, target_dir, fetcher=fetch_bytes, commit_fetcher=latest_c
          nama_tujuan="default", dry_run=False):
     """Sinkron semua sumber ke satu folder tujuan.
 
+    Semua file diunduh dulu sebelum ada yang ditulis atau dihapus, jadi
+    unduhan yang gagal di tengah tidak meninggalkan tujuan setengah jadi.
+    File lama yang tercatat di state tapi sudah tidak ada di sumber
+    dihapus; file buatan pengguna yang tidak tercatat tidak disentuh.
     Dengan dry_run=True tidak ada file atau state yang ditulis; laporan
-    berisi diff hash per file: baru, berubah, atau sama.
+    berisi diff hash per file: baru, berubah, sama, atau dihapus.
     """
     target = Path(target_dir)
     sources_state = {} if dry_run else _state_tujuan(state, nama_tujuan)
     laporan = []
     for src in config["sources"]:
-        sha = commit_fetcher(src["repo"], src["branch"])
+        sha = _commit_diinginkan(src, commit_fetcher)
+        tercatat = _berkas_tercatat(state, nama_tujuan, src["repo"])
+        rencana = {skill: _rencana_skill(src, skill, fetcher) for skill in src["skills"]}
         info_skill = {}
         diff = []
         for skill in src["skills"]:
-            berkas = _rencana_skill(src, skill, fetcher)
+            berkas = rencana[skill]
             info_berkas = {}
             for relatif, isi in sorted(berkas.items()):
                 hash_baru = hashlib.sha256(isi).hexdigest()
                 tujuan = target / skill / relatif
                 hash_lama = None
-                if tujuan.exists():
+                if tujuan.is_file() and not tujuan.is_symlink():
                     hash_lama = hashlib.sha256(tujuan.read_bytes()).hexdigest()
                 keadaan = "baru" if hash_lama is None else ("sama" if hash_lama == hash_baru else "berubah")
                 diff.append(
@@ -374,9 +448,23 @@ def sync(config, state, target_dir, fetcher=fetch_bytes, commit_fetcher=latest_c
                 "bytes": info_berkas["SKILL.md"]["bytes"],
                 "files": info_berkas,
             }
+        usang = []
+        for skill, berkas_lama in sorted(tercatat.items()):
+            berkas_baru = info_skill.get(skill, {}).get("files", {})
+            for relatif, info_lama in sorted(berkas_lama.items()):
+                if relatif not in berkas_baru:
+                    usang.append((skill, relatif))
+                    diff.append(
+                        {"skill": skill, "file": relatif, "keadaan": "dihapus",
+                         "sha256_lama": info_lama.get("sha256") if isinstance(info_lama, dict) else None,
+                         "sha256_baru": None, "bytes": 0}
+                    )
         if not dry_run:
+            for skill, relatif in usang:
+                _hapus_berkas_tercatat(target, skill, relatif)
             sources_state[src["repo"]] = {
                 "branch": src["branch"],
+                "pin": src.get("pin"),
                 "commit": sha,
                 "synced_at": datetime.now(timezone.utc).isoformat(),
                 "skills": info_skill,
@@ -387,6 +475,7 @@ def sync(config, state, target_dir, fetcher=fetch_bytes, commit_fetcher=latest_c
                 "target_path": str(target_dir),
                 "repo": src["repo"],
                 "branch": src["branch"],
+                "pin": src.get("pin"),
                 "commit": sha,
                 "dry_run": dry_run,
                 "skills": info_skill,
@@ -395,6 +484,7 @@ def sync(config, state, target_dir, fetcher=fetch_bytes, commit_fetcher=latest_c
                 "berubah": sum(1 for f in diff if f["keadaan"] == "berubah"),
                 "baru": sum(1 for f in diff if f["keadaan"] == "baru"),
                 "sama": sum(1 for f in diff if f["keadaan"] == "sama"),
+                "dihapus": sum(1 for f in diff if f["keadaan"] == "dihapus"),
             }
         )
     return laporan
@@ -412,7 +502,7 @@ def sync_all(config, state, fetcher=fetch_bytes, commit_fetcher=latest_commit, d
 
 
 def quick_config(repo, skills, branch="main", skills_path="skills",
-                 include_references=False):
+                 include_references=False, pin=None):
     """Konfigurasi satu sumber dari argumen CLI, tanpa file konfigurasi.
 
     Validasi yang sama ketatnya dengan load_config: format repo,
@@ -427,6 +517,7 @@ def quick_config(repo, skills, branch="main", skills_path="skills",
     if len(set(skills)) != len(skills):
         raise SyncError("nama skill dobel di --skill")
     _cek_nama_aman(branch, "--branch")
+    pin = _cek_pin(pin, "--pin")
     if skills_path:
         _cek_path_relativ(skills_path, "--skills-path")
     return {
@@ -436,6 +527,7 @@ def quick_config(repo, skills, branch="main", skills_path="skills",
         "sources": [{
             "repo": repo,
             "branch": branch,
+            "pin": pin,
             "skills_path": skills_path.strip("/"),
             "skills": list(skills),
             "include_references": bool(include_references),
@@ -462,6 +554,8 @@ def main(argv=None, fetcher=fetch_bytes, commit_fetcher=latest_commit):
         p.add_argument("--skill", action="append", default=None,
                        help="nama skill buat mode cepat, boleh diulang")
         p.add_argument("--branch", default="main", help="branch mode cepat")
+        p.add_argument("--pin", default=None,
+                       help="mode cepat: kunci ke SHA commit penuh 40 karakter")
         p.add_argument("--skills-path", default="skills",
                        help="folder skill di repo mode cepat")
         p.add_argument("--include-references", action="store_true",
@@ -479,9 +573,10 @@ def main(argv=None, fetcher=fetch_bytes, commit_fetcher=latest_commit):
         if args.repo:
             config = quick_config(args.repo, args.skill, branch=args.branch,
                                   skills_path=args.skills_path,
-                                  include_references=args.include_references)
-        elif args.skill:
-            raise SyncError("--skill hanya buat mode cepat, tambahkan --repo")
+                                  include_references=args.include_references,
+                                  pin=args.pin)
+        elif args.skill or args.pin:
+            raise SyncError("--skill dan --pin hanya buat mode cepat, tambahkan --repo")
         else:
             config = load_config(args.config)
         if args.target:
@@ -499,7 +594,8 @@ def main(argv=None, fetcher=fetch_bytes, commit_fetcher=latest_commit):
             else:
                 for h in hasil:
                     teks = "ada update" if h["ada_update"] else "sudah terbaru"
-                    print(f"[{h['target']}] {h['repo']}@{h['branch']}: {teks} ({h['commit_terbaru'][:12]})")
+                    pin = " (dipin)" if h.get("pin") else ""
+                    print(f"[{h['target']}] {h['repo']}@{h['branch']}: {teks} ({h['commit_terbaru'][:12]}){pin}")
             return 1 if any(h["ada_update"] for h in hasil) else 0
 
         if args.perintah == "status":
@@ -510,9 +606,10 @@ def main(argv=None, fetcher=fetch_bytes, commit_fetcher=latest_commit):
                 for h in hasil:
                     terpasang = (h["commit_terpasang"] or "belum terpasang")[:12]
                     teks = "ada update" if h["ada_update"] else "sudah terbaru"
+                    pin = " (dipin)" if h.get("pin") else ""
                     print(
                         f"[{h['target']}] {h['repo']}@{h['branch']}: terpasang {terpasang}, "
-                        f"terbaru {h['commit_terbaru'][:12]}, {h['jumlah_skill_terpasang']} skill, {teks}"
+                        f"terbaru {h['commit_terbaru'][:12]}, {h['jumlah_skill_terpasang']} skill, {teks}{pin}"
                     )
             return 1 if any(h["ada_update"] for h in hasil) else 0
 
@@ -528,7 +625,8 @@ def main(argv=None, fetcher=fetch_bytes, commit_fetcher=latest_commit):
                 print(
                     f"{awalan}[{lap['target']}] {lap['repo']}@{lap['branch']}: "
                     f"{len(lap['skills'])} skill, {len(lap['diff'])} file "
-                    f"({lap['baru']} baru, {lap['berubah']} berubah, {lap['sama']} sama), "
+                    f"({lap['baru']} baru, {lap['berubah']} berubah, {lap['sama']} sama, "
+                    f"{lap['dihapus']} dihapus), "
                     f"{lap['total_bytes']} byte, commit {lap['commit'][:12]}"
                 )
                 if lap["dry_run"]:

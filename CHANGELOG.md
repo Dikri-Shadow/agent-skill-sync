@@ -4,14 +4,30 @@ Semua perubahan penting dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Belum rilis]
+## [0.4.0] - 2026-12-16
 
 ### Ditambah
 
+- Pin versi: `sources[].pin` di konfigurasi dan `--pin` di mode
+  cepat mengunci sumber ke SHA commit penuh 40 karakter. `check` dan
+  `status` membandingkan terpasang lawan pin, bukan commit terbaru.
+- Hapus file usang: file yang tercatat di state tapi sudah hilang di
+  sumber, termasuk skill yang dicabut dari konfigurasi, ikut dihapus
+  dan dilaporkan sebagai `dihapus` di diff dan `--dry-run`. File
+  buatan pengguna yang tidak tercatat di state tidak pernah disentuh.
+- Paket install: `pyproject.toml` dengan perintah konsol
+  `agent-skill-sync`, bisa dipasang dari GitHub lewat pip atau pipx.
+  Belum terbit di PyPI.
+- `README.en.md`, dokumentasi bahasa Inggris.
 - `examples/cek-update.sh`: pembungkus `check` buat cron, diam kalo
   sudah terbaru, mencetak laporan cuma kalo ada update atau error,
   plus bagian "Pantau update otomatis" di README dengan contoh
   crontab harian.
+
+### Diubah
+
+- Semua file satu sumber diunduh dulu sebelum ada yang ditulis atau
+  dihapus, jadi unduhan gagal tidak meninggalkan tujuan setengah jadi.
 
 ## [0.3.0] - 2026-12-07
 

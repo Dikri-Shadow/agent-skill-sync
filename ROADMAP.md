@@ -13,17 +13,17 @@ kebutuhan nyata, bukan janji tanggal.
 - [x] CI GitHub Actions di banyak versi Python (0.2.0)
 - [x] Mode cepat `--repo` + `--skill` tanpa file konfigurasi (0.3.0)
 - [x] `GITHUB_TOKEN` opsional dari environment buat batas rate (0.3.0)
+- [x] Pin versi ke SHA commit penuh, konfigurasi dan `--pin` (0.4.0)
+- [x] Hapus file usang yang tercatat di state, file pengguna aman (0.4.0)
+- [x] Paket install dari GitHub lewat pip/pipx, perintah `agent-skill-sync` (0.4.0)
+- [x] README bahasa Inggris (0.4.0)
 
 ## Berikutnya
 
-- [ ] Hapus file references yang sudah tidak ada di repo sumber,
-      dengan laporan jelas sebelum menghapus.
 - [ ] Repo privat teruji dengan token environment.
-- [ ] Pin versi: kunci satu sumber ke commit tertentu, bukan selalu
-      branch terbaru.
 - [ ] Verifikasi tanda tangan atau checksum rilis sumber kalo repo
       sumber menyediakannya.
-- [ ] Paket PyPI biar bisa `pip install agent-skill-sync`.
+- [ ] Terbit di PyPI biar bisa `pip install agent-skill-sync` tanpa URL git.
 - [ ] Mode watch ringan buat pengembangan skill lokal.
 
 ## Prinsip yang tidak berubah

@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .agent-skill-sync-state.json
 skills.json
+build/
+dist/
+*.egg-info/
