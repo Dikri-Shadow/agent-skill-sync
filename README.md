@@ -85,6 +85,30 @@ python3 agent_skill_sync.py status --config skills.json --json
 Kode keluar `check` dan `status`: `0` sudah terbaru, `1` ada update,
 `2` error. Cocok buat cron atau skrip pemantau.
 
+## Pantau update otomatis, tanpa cek manual
+
+`examples/cek-update.sh` membungkus `check` buat cron: diam total
+kalo sudah terbaru, mencetak laporan cuma kalo ada update, dan
+menulis ke stderr kalo error. Jadi cron tidak mengirimi kamu laporan
+"tidak ada apa-apa" tiap hari.
+
+```bash
+# coba sekali, ganti path-nya dengan lokasi clone dan skills.json kamu
+/path/agent-skill-sync/examples/cek-update.sh /path/skills.json
+echo "kode keluar: $?"
+```
+
+Pasang di crontab (`crontab -e`), contoh cek tiap hari jam 07.00:
+
+```cron
+0 7 * * * GITHUB_TOKEN=token_kamu /path/agent-skill-sync/examples/cek-update.sh /path/skills.json
+```
+
+`GITHUB_TOKEN` opsional, cuma menaikkan batas rate API GitHub, dan
+tidak pernah disimpan tool ini. Kalo laporan update muncul, jalankan
+`sync` sendiri sesudah membaca isi skill barunya, pantau otomatis ini
+sengaja tidak memasang apa pun tanpa kamu lihat dulu.
+
 ## Konfigurasi
 
 ```json

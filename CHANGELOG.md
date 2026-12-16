@@ -4,6 +4,15 @@ Semua perubahan penting dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Belum rilis]
+
+### Ditambah
+
+- `examples/cek-update.sh`: pembungkus `check` buat cron, diam kalo
+  sudah terbaru, mencetak laporan cuma kalo ada update atau error,
+  plus bagian "Pantau update otomatis" di README dengan contoh
+  crontab harian.
+
 ## [0.3.0] - 2026-12-07
 
 ### Ditambah
